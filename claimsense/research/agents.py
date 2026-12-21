@@ -27,7 +27,7 @@ from typing import Any
 
 from claimsense.analytics import research_sources
 from claimsense.config import settings
-from claimsense.llm import first_tool_use, get_async_client, text_of
+from claimsense.llm import acall_forced_tool, get_async_client, text_of
 
 SUBAGENTS: dict[str, dict] = {
     "cost_trend_analyst": {
@@ -93,15 +93,13 @@ class ResearchReport:
 
 
 async def plan(client: Any, question: str) -> list[dict]:
-    resp = await client.messages.create(
-        model=settings.agent_model, max_tokens=800, system=COORDINATOR_SYSTEM,
-        messages=[{"role": "user", "content": question}],
-        tools=[PLAN_TOOL], tool_choice={"type": "tool", "name": PLAN_TOOL["name"]})
-    return first_tool_use(resp).input["tasks"]
+    data, _ = await acall_forced_tool(client, model=settings.agent_model, system=COORDINATOR_SYSTEM,
+                                      messages=[{"role": "user", "content": question}], tool=PLAN_TOOL)
+    return data["tasks"]
 
 
 async def run_subagent(client: Any, agent: str, task: str, sources: dict[str, dict],
-                       timeout_s: float = 90) -> SubagentResult:
+                       timeout_s: float = 180) -> SubagentResult:
     spec = SUBAGENTS[agent]
     allowed = {sid: sources[sid] for sid in spec["sources"]}
     context = "\n".join(f"<source id=\"{sid}\" title=\"{s['title']}\">{json.dumps(s, default=str)}</source>"
@@ -109,11 +107,9 @@ async def run_subagent(client: Any, agent: str, task: str, sources: dict[str, di
     system = (f"{spec['role']} Use ONLY the sources provided. Cite source ids for every number. "
               "If the sources cannot answer something, say so in limitations.")
     try:
-        resp = await asyncio.wait_for(client.messages.create(
-            model=settings.agent_model, max_tokens=1500, system=system,
-            messages=[{"role": "user", "content": f"{context}\n\nTask: {task}"}],
-            tools=[FINDINGS_TOOL], tool_choice={"type": "tool", "name": FINDINGS_TOOL["name"]}), timeout_s)
-        data = first_tool_use(resp).input
+        data, _ = await asyncio.wait_for(acall_forced_tool(
+            client, model=settings.agent_model, system=system, tool=FINDINGS_TOOL,
+            messages=[{"role": "user", "content": f"{context}\n\nTask: {task}"}]), timeout_s)
     except Exception as exc:                       # timeout, API error, malformed output...
         return SubagentResult(agent, task, "failed", error=f"{type(exc).__name__}: {exc}")
     # Code-level citation check: keep only findings whose citations are real and were provided.
@@ -126,7 +122,7 @@ async def run_subagent(client: Any, agent: str, task: str, sources: dict[str, di
 async def synthesize(client: Any, question: str, results: list[SubagentResult], titles: dict[str, str]) -> str:
     payload = [r.__dict__ for r in results]        # findings only, not full subagent transcripts
     resp = await client.messages.create(
-        model=settings.agent_model, max_tokens=1800,
+        model=settings.agent_model, max_tokens=4000,
         system=COORDINATOR_SYSTEM + " Write a concise markdown report for an actuary. Keep every [S#] "
                "citation from the findings. Do not add numbers that are not in the findings. End with a "
                "'Coverage gaps' section listing failed specialists and limitations.",

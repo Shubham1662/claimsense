@@ -139,7 +139,7 @@ class SupportAgent:
                                                           self.case_facts_block()]})
         for _ in range(self.max_turns):
             response = self.client.messages.create(
-                model=self.model, max_tokens=1024, system=SYSTEM_PROMPT,
+                model=self.model, max_tokens=4000, system=SYSTEM_PROMPT,
                 tools=T.TOOL_SCHEMAS, messages=self.messages)
             # Keep Claude's full reply (text + tool_use blocks) in the history.
             self.messages.append({"role": "assistant", "content": response.content})

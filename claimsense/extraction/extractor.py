@@ -100,7 +100,7 @@ def extract_document(client: Any, doc_id: str, text: str, *, known_members: set[
     last_error = ""
     for attempt in range(1, max_retries + 2):
         data, response = call_forced_tool(client, model=model or settings.fast_model, system=SYSTEM_PROMPT,
-                                          messages=messages, tool=EXTRACT_TOOL, max_tokens=1500)
+                                          messages=messages, tool=EXTRACT_TOOL)
         try:
             rec = ClaimExtraction.model_validate(data)
         except ValidationError as err:
@@ -108,8 +108,8 @@ def extract_document(client: Any, doc_id: str, text: str, *, known_members: set[
             last_error = format_errors(err)
             block = first_tool_use(response)
             messages += [
-                {"role": "assistant", "content": [
-                    {"type": "tool_use", "id": block.id, "name": block.name, "input": block.input}]},
+                # Pass Claude's reply back unchanged (any thinking blocks must stay intact).
+                {"role": "assistant", "content": response.content},
                 {"role": "user", "content": [{
                     "type": "tool_result", "tool_use_id": block.id, "is_error": True,
                     "content": f"Validation failed: {last_error}. Re-read the document and call the tool "
