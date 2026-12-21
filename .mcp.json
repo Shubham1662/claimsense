@@ -1,0 +1,9 @@
+{
+"mcpServers": {
+"claimsense": {
+"command": "python",
+"args": ["-m", "claimsense.mcp_server"],
+"env": {}
+}
+}
+}

@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest *)",
+      "Bash(python -m claimsense.*)",
+      "Bash(git diff *)",
+      "Bash(git status)",
+      "mcp__claimsense__monthly_summary",
+      "mcp__claimsense__yoy_trend",
+      "mcp__claimsense__ibnr_estimate"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Bash(rm -rf *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard_files.py\"" }]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_python.py\"" }]
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+# secrets
+.env
+venv/
+.env.example
+# generated synthetic data and outputs (re-create with: python -m claimsense.data.generate)
+data/
+review.json
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# personal Claude Code settings (team settings in .claude/settings.json ARE committed)
+.claude/settings.local.json
+venv/

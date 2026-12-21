@@ -1,0 +1,14 @@
+# Claude API (Messages, tool use, Message Batches)
+anthropic>=2.22,<3
+# Claude Agent SDK (bundles the Claude Code CLI) - used by support/agent_sdk_version.py
+claude-agent-sdk>=0.2.172,<0.3
+# Model Context Protocol server/client (v2 API: MCPServer)
+mcp>=2.3,<3
+# Data + validation
+pandas>=3.0,<4
+numpy>=2.3,<3          # 2.5+ needs Python 3.12; 2.4.x supports 3.11
+pydantic>=2.13,<3
+python-dotenv>=1.2,<2
+# UI and tests
+streamlit>=1.68,<2
+pytest>=9.1,<10
